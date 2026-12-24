@@ -29,7 +29,7 @@ buildscript {
 //          licences/                          (~20 KB; pure license text files)
 subprojects {
     plugins.withId('com.android.application') {
-        android {
+        android {ndkVersion = "27.2.12479018"
             androidResources {
                 ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~:!optional:!licences:!*stmary*:!*eufb*'
             }
@@ -38,7 +38,7 @@ subprojects {
 }
 
 ext {
-    ndkVersion = "27.2.12479018"
+    
 }
 
 allprojects {
