@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "504015327557",
+    "project_id": "testgram-3656e",
+    "storage_bucket": "testgram-3656e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:504015327557:android:5c067e9d98588d995fae2c",
+        "android_client_info": {
+          "package_name": "com.navi.navigram"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKJsANgqPCg58oTSxmbjnf0dHrsq9t2A0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
