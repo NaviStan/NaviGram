@@ -34,6 +34,20 @@ object NaviAiClient {
     }
 
     @JvmStatic
+    fun draftReplyWithTone(context: Context, text: String, tone: String, callback: Callback) {
+        val prompt = "Напиши готовый ответ на следующее сообщение в тоне «$tone» на русском языке. " +
+            "Верни только текст ответа без лишних пояснений:\n\n$text"
+        ask(context, prompt, null, callback)
+    }
+
+    @JvmStatic
+    fun analyzeArchetype(context: Context, sampleMessages: String, callback: Callback) {
+        val prompt = "На основе стиля общения пользователя за последние 90 дней определи его «Telegram-архетип» " +
+            "(название архетипа, 3 сильные стороны, стиль коммуникации и краткий совет) на русском языке:\n\n$sampleMessages"
+        ask(context, prompt, null, callback)
+    }
+
+    @JvmStatic
     fun handleCommand(context: Context, commandLine: String, recentMessages: List<String>, callback: Callback) {
         val trimmed = commandLine.trim()
         when {

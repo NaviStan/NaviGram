@@ -128,6 +128,11 @@ public class NaviSettingsActivity extends BaseFragment {
         });
 
         addHeader(context, "Приватность и Безопасность");
+        addItem(context, "One-Tap Privacy Settings (Приватность в 1 клик)", "Включить Ghost Mode, Anti-Delete, EXIF, Relay-Only и антирекламу", v -> {
+            NaviExtras.applyOneTapPrivacy(context, currentAccount);
+            rebuildContent(context);
+            Toast.makeText(context, "Максимальная приватность активирована!", Toast.LENGTH_SHORT).show();
+        });
         addItem(context, "Очистка EXIF перед отправкой фото", NaviConfig.isStripExifEnabled(context) ? "Включена" : "Выключена", v -> {
             NaviConfig.setStripExifEnabled(context, !NaviConfig.isStripExifEnabled(context));
             rebuildContent(context);
@@ -136,6 +141,10 @@ public class NaviSettingsActivity extends BaseFragment {
             NaviConfig.setRelayOnlyCalls(context, !NaviConfig.isRelayOnlyCalls(context));
             rebuildContent(context);
         });
+        addItem(context, "WhiteBridge — Цифровой след", "Проверить цифровой след по открытым источникам",
+                v -> promptText(context, "Username, email или телефон", "", false, query -> {
+                    NaviUiHelper.runOsintLookup(context, query, 0L);
+                }));
         addItem(context, "Panic Wipe (Очистить navi_local.db)", "Безвозвратно удалить локальную базу NAVI", v -> {
             new AlertDialog.Builder(context)
                     .setTitle("Panic Wipe")
@@ -146,6 +155,45 @@ public class NaviSettingsActivity extends BaseFragment {
                     })
                     .setNegativeButton("Отмена", null)
                     .show();
+        });
+
+        addHeader(context, "Звонки и ИИ-инструменты (2026 Pack)");
+        addItem(context, "Создать ссылку на звонок (Call Link)", "Аудио/видеозвонок в обход блокировок (копируется в буфер)", v -> {
+            String link = NaviExtras.createCallLink(context);
+            new AlertDialog.Builder(context)
+                    .setTitle("Ссылка на звонок создана")
+                    .setMessage("Ссылка скопирована в буфер обмена:\n\n" + link)
+                    .setPositiveButton("OK", null)
+                    .show();
+        });
+        addItem(context, "Сервер звонков (Call Links)", NaviExtras.getCallServerUrl(context),
+                v -> promptText(context, "URL сервера звонков", NaviExtras.getCallServerUrl(context), false, val -> {
+                    NaviExtras.setCallServerUrl(context, val);
+                    rebuildContent(context);
+                }));
+        addItem(context, "Export to LLM", "Экспортировать логи/сообщения в Markdown для любой LLM", v -> {
+            List<String> logs = NaviDatabase.getInstance(context).searchRadarFts("*", 100);
+            NaviExtras.exportToLlmMarkdown(context, "NaviGram Logs", logs);
+            Toast.makeText(context, "Markdown-экспорт для LLM скопирован в буфер", Toast.LENGTH_SHORT).show();
+        });
+        addItem(context, "Telegram Archetype (90 дней)", "Определить свой архетип общения через ИИ", v -> {
+            String json = NaviDatabase.getInstance(context).exportRadarLogsToJson();
+            Toast.makeText(context, "Анализирую архетип...", Toast.LENGTH_SHORT).show();
+            NaviAiClient.analyzeArchetype(context, json.substring(0, Math.min(json.length(), 4000)), new NaviAiClient.Callback() {
+                @Override
+                public void onSuccess(String result) {
+                    new AlertDialog.Builder(context)
+                            .setTitle("Ваш Telegram Archetype")
+                            .setMessage(result)
+                            .setPositiveButton("OK", null)
+                            .show();
+                }
+
+                @Override
+                public void onError(String error) {
+                    Toast.makeText(context, "Ошибка: " + error, Toast.LENGTH_LONG).show();
+                }
+            });
         });
     }
 

@@ -39,6 +39,31 @@ public class NaviUiHelper {
                 .show();
     }
 
+    public static void showDraftReplyDialog(Context context, String messageText) {
+        if (messageText == null || messageText.trim().isEmpty()) {
+            Toast.makeText(context, "Нет текста для генерации ответа", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] tones = new String[]{"Дружелюбный", "Деловой", "Краткий", "Официальный", "С юмором"};
+        new AlertDialog.Builder(context)
+                .setTitle("Draft a Reply — выберите тон")
+                .setItems(tones, (dialog, which) -> {
+                    Toast.makeText(context, "Генерирую ответ (" + tones[which] + ")...", Toast.LENGTH_SHORT).show();
+                    NaviAiClient.draftReplyWithTone(context, messageText, tones[which], new NaviAiClient.Callback() {
+                        @Override
+                        public void onSuccess(String result) {
+                            showResultDialog(context, "Черновик ответа (" + tones[which] + ")", result);
+                        }
+
+                        @Override
+                        public void onError(String error) {
+                            showResultDialog(context, "Ошибка Draft a Reply", error);
+                        }
+                    });
+                })
+                .show();
+    }
+
     public static void runOsintLookup(Context context, String query, long targetUserId) {
         if (query == null || query.trim().isEmpty()) {
             Toast.makeText(context, "Пустой запрос для OSINT", Toast.LENGTH_SHORT).show();
