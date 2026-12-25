@@ -90,7 +90,7 @@ if (nativeTarget == null) nativeTarget = ""
 android {
     compileSdkVersion 36
     buildToolsVersion '36.0.0'
-    ndkVersion rootProject.ext.ndkVersion // 27.2.12479018
+    ndkVersion "27.2.12479018"
 
     defaultConfig.applicationId = "com.navi.navigram"
 
