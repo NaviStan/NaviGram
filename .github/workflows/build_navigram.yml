@@ -213,6 +213,9 @@ jobs:
               -alias navigram -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass navigram123 -keypass navigram123 \
               -dname "CN=NaviGram, OU=Dev, O=NaviGram, L=Kyiv, ST=Kyiv, C=UA"
+            echo "KEYSTORE_PASS=navigram123" >> $GITHUB_ENV
+            echo "ALIAS_NAME=navigram" >> $GITHUB_ENV
+            echo "ALIAS_PASS=navigram123" >> $GITHUB_ENV
           fi
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
