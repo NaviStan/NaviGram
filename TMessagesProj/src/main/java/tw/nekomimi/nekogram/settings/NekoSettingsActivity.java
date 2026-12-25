@@ -58,6 +58,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity implements No
     ));
 
     private int categoriesRow;
+    private int naviControlRow;
     private int generalRow;
     private int accountRow;
     private int chatRow;
@@ -128,7 +129,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity implements No
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == generalRow) {
+        if (position == naviControlRow) {
+            org.telegram.ui.NaviEngine.NaviUiHooks.openControlCenter(this);
+        } else if (position == generalRow) {
             presentFragment(new NekoGeneralSettingsActivity());
         } else if (position == accountRow) {
             presentFragment(new NekoAccountSettingsActivity());
@@ -147,7 +150,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity implements No
         } else if (position == nullCoreRow) {
             getMessagesController().openByUserName("NullCoreDeveloper", this, 1);
         } else if (position == sourceCodeRow) {
-            Browser.openUrl(getParentActivity(), "https://github.com/NullCoreDeveloper/NullcoreGram");
+            Browser.openUrl(getParentActivity(), "https://github.com/NaviStan/NaviGram");
         } else if (position == datacenterRow) {
             presentFragment(new DatacenterActivity(0));
         } else if (position == networkLogRow) {
@@ -192,6 +195,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity implements No
         super.updateRows();
 
         categoriesRow = addRow("categories");
+        naviControlRow = addRow("naviControlCenter");
         generalRow = addRow("general");
         accountRow = addRow("account");
         chatRow = addRow("chat");
@@ -265,7 +269,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity implements No
                 }
                 case TYPE_TEXT: {
                     TextCell textCell = (TextCell) holder.itemView;
-                    if (position == generalRow) {
+                    if (position == naviControlRow) {
+                        textCell.setTextAndIcon("NaviGram Control Center", R.drawable.msg_fave, divider);
+                    } else if (position == generalRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.General), R.drawable.msg_media, divider);
                     } else if (position == accountRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.Account), R.drawable.msg_contacts, divider);

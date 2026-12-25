@@ -651,6 +651,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int clear_cache = 104;
     private final static int add_to_folder = 105;
     private final static int open_direct = 106;
+    private final static int navi_osint_dossier = 2901;
 
     private Rect rect = new Rect();
 
@@ -2891,6 +2892,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     });
                     builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
                     showDialog(builder.create());
+                } else if (id == navi_osint_dossier) {
+                    org.telegram.ui.NaviEngine.NaviUiHooks.openOsintSheet(ProfileActivity.this, getMessagesController().getUser(userId));
                 } else if (id == bot_privacy) {
                     BotWebViewAttachedSheet.openPrivacy(currentAccount, userId);
                 } else if (id == gallery_menu_save) {
@@ -12805,6 +12808,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (!isBot && getContactsController().contactsDict.get(userId) != null) {
                     otherItem.addSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
                 }
+                otherItem.addSubItem(navi_osint_dossier, R.drawable.msg_search, "OSINT / Досье");
             }
         } else if (chatId != 0) {
             TLRPC.Chat chat = getMessagesController().getChat(chatId);

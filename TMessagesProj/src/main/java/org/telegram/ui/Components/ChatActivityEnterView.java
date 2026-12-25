@@ -2840,6 +2840,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                 });
             }
 
+            ImageView naviDraftButton = new ImageView(context);
+            naviDraftButton.setImageDrawable(new AiButtonDrawable(context));
+            naviDraftButton.setScaleType(ImageView.ScaleType.CENTER);
+            naviDraftButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.MULTIPLY));
+            naviDraftButton.setBackgroundDrawable(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)));
+            naviDraftButton.setContentDescription("Draft a Reply");
+            attachLayout.addView(naviDraftButton, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
+            naviDraftButton.setOnClickListener(v -> org.telegram.ui.NaviEngine.NaviUiHooks.openDraftReplyDialog(getContext(), parentFragment, messageEditText));
+
             attachButton = new ImageView(context) {
                 @Override
                 public boolean dispatchTouchEvent(MotionEvent event) {
@@ -2870,6 +2879,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         textFieldContainer.addView(aiButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.TOP | Gravity.LEFT, 0, 1, 0, 0));
         aiButton.setContentDescription(getString(R.string.AIEditor));
         ScaleStateListAnimator.apply(aiButton);
+        aiButton.setOnLongClickListener(v -> {
+            org.telegram.ui.NaviEngine.NaviUiHooks.openDraftReplyDialog(getContext(), parentFragment, messageEditText);
+            return true;
+        });
         aiButton.setOnClickListener(v -> {
             MessagesController.getGlobalMainSettings().edit().putInt("aihintshown", 3).apply();
             final long dialogId = parentFragment != null ? parentFragment.getDialogId() : dialog_id;

@@ -5760,6 +5760,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkUi_forwardCommentFieldVisible();
         checkUi_searchFieldStyle();
 
+        org.telegram.ui.NaviEngine.NaviUiHooks.attachNicegramBottomBar(this, fragmentView);
         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);
         return fragmentView;
     }
@@ -7184,6 +7185,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        org.telegram.ui.NaviEngine.NaviUiHooks.updateNicegramBottomBarVisibility(fragmentView);
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
@@ -13966,6 +13968,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         io.addIf(tw.nekomimi.nekogram.utils.AyuGhostConfig.showGhostToggleInDrawer[currentAccount], R.drawable.icon_ghost, getString(R.string.GhostMode), () -> {
             presentFragment(new tw.nekomimi.nekogram.settings.NekoGhostModeActivity());
+        });
+        io.add(R.drawable.msg_fave, "NaviGram Control Center", () -> {
+            org.telegram.ui.NaviEngine.NaviUiHooks.openControlCenter(this);
         });
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);

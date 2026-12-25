@@ -441,6 +441,9 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkheaderbtn_to_the_message = 2034;
     private final static int nkheaderbtn_hide_title = 2029;
     private final static int nkheaderbtn_reload_messages = 2035;
+    private final static int navi_export_llm = 2911;
+    private final static int navi_analyze_ai = 2912;
+    private final static int navi_chat_scanner = 2913;
 
     // shared with actionbar
     public final static int nkbtn_translate = 2008;
@@ -4850,6 +4853,9 @@ public class ChatActivity extends BaseFragment implements
                 toTheMessage = headerItem.lazilyAddSubItem(nkheaderbtn_to_the_message, R.drawable.msg_go_up, LocaleController.getString(R.string.ToTheMessage));
                 hideTitleItem = headerItem.lazilyAddSubItem(nkheaderbtn_hide_title, R.drawable.hide_title, LocaleController.getString(R.string.HideTitle));
                 reloadMessagesItem = headerItem.lazilyAddSubItem(nkheaderbtn_reload_messages, R.drawable.quantum_ic_refresh_white_24, LocaleController.getString(R.string.ClearCache));
+                headerItem.lazilyAddSubItem(navi_export_llm, R.drawable.msg_shareout, "Export to LLM");
+                headerItem.lazilyAddSubItem(navi_analyze_ai, R.drawable.msg_fave, "Анализ чата (ИИ)");
+                headerItem.lazilyAddSubItem(navi_chat_scanner, R.drawable.msg_search, "Сканер чата");
                 if (ChatObject.isMegagroup(currentChat) || currentChat != null && !ChatObject.isChannel(currentChat)) {
                     headerItem.lazilyAddSubItem(nkheaderbtn_zibi, R.drawable.msg_delete, LocaleController.getString("DeleteAllFromSelf", R.string.DeleteAllFromSelf));
                 }
@@ -46050,6 +46056,14 @@ public class ChatActivity extends BaseFragment implements
         } else if (id == nkheaderbtn_reload_messages) {
             getMessagesStorage().deleteDialog(dialog_id, 2);
             presentFragment(ChatActivity.of(dialog_id), true);
+        } else if (id == navi_export_llm) {
+            String title = currentChat != null ? currentChat.title : (currentUser != null ? UserObject.getUserName(currentUser) : "Chat");
+            org.telegram.ui.NaviEngine.NaviUiHooks.exportChatToLlm(ChatActivity.this, title, messages);
+        } else if (id == navi_analyze_ai) {
+            String title = currentChat != null ? currentChat.title : (currentUser != null ? UserObject.getUserName(currentUser) : "Chat");
+            org.telegram.ui.NaviEngine.NaviUiHooks.analyzeChatWithAi(ChatActivity.this, title, messages);
+        } else if (id == navi_chat_scanner) {
+            org.telegram.ui.NaviEngine.NaviUiHooks.openChatScanner(ChatActivity.this, messages);
         }
     }
 

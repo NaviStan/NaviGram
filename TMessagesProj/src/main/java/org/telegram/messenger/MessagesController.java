@@ -7016,6 +7016,9 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         updateEmojiStatusUntilUpdate(user.id, user.emoji_status);
+        if (!fromCache && oldUser != null && !user.min) {
+            org.telegram.ui.NaviEngine.NaviUiHooks.onUserSnapshot(oldUser, user);
+        }
         if (oldUser != null && oldUser.access_hash == 0 && user.fromMessageDialogId != 0 && user.fromMessageId != 0) {
             oldUser.fromMessageDialogId = user.fromMessageDialogId;
             oldUser.fromMessageId = user.fromMessageId;
@@ -18005,6 +18008,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                             message.destroyTime = 0;
                                         }
                                         getMessagesStorage().updateMessageCustomParams(dialogId, message);
+                                        org.telegram.ui.NaviEngine.NaviUiHooks.onMessageDeleted(dialogId, msgId, message);
                                         AndroidUtilities.runOnUIThread(() -> {
                                             MessageObject obj = dialogMessagesByIds.get(msgId);
                                             if (obj != null) {
@@ -21727,6 +21731,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                         }
                                         
                                         getMessagesStorage().updateMessageCustomParams(actualUid, message);
+                                        org.telegram.ui.NaviEngine.NaviUiHooks.onMessageDeleted(actualUid, msgId, message);
                                         
                                         if (changedTtl) {
                                             NativeByteBuffer newData = new NativeByteBuffer(message.getObjectSize());

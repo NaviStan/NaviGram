@@ -90,7 +90,7 @@ if (nativeTarget == null) nativeTarget = ""
 android {
     compileSdkVersion 36
     buildToolsVersion '36.0.0'
-    ndkVersion "27.2.12479018"
+    ndkVersion = "27.2.12479018"
 
     defaultConfig.applicationId = "com.navi.navigram"
 
@@ -203,12 +203,19 @@ android {
         unitTests.includeAndroidResources = true
     }
 
+    def hasReleaseSigning = project.file("release.keystore").exists() &&
+            keystorePwd != null && !keystorePwd.toString().trim().isEmpty() &&
+            alias != null && !alias.toString().trim().isEmpty() &&
+            pwd != null && !pwd.toString().trim().isEmpty()
+
     signingConfigs {
-        release {
-            storeFile project.file("release.keystore")
-            storePassword keystorePwd
-            keyAlias alias
-            keyPassword pwd
+        if (hasReleaseSigning) {
+            release {
+                storeFile project.file("release.keystore")
+                storePassword keystorePwd
+                keyAlias alias
+                keyPassword pwd
+            }
         }
     }
 
@@ -219,7 +226,7 @@ android {
             jniDebuggable true
             multiDexEnabled true
             zipAlignEnabled true
-            signingConfig signingConfigs.release
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
 
         release {
@@ -231,7 +238,7 @@ android {
             zipAlignEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             matchingFallbacks = ["release", "debug"]
-            signingConfig signingConfigs.debug
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
     }
 

@@ -740,6 +740,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         if (!tw.nekomimi.nekogram.helpers.HiddenAccountsHelper.isFeatureEnabled() || tw.nekomimi.nekogram.helpers.HiddenAccountsHelper.isRevealed() || !tw.nekomimi.nekogram.helpers.HiddenAccountsHelper.isHideSettingsWhenMasked()) {
+            items.add(SettingCell.Factory.of(101, 0xFF2F80ED, 0xFF1D4ED8, R.drawable.msg_fave, "NaviGram Control Center", "NaviEngine v4.0 • Gemini • OSINT • Ghost Pro"));
             items.add(SettingCell.Factory.of(100, 0xFF1BA4ED, 0xFF1488E1, R.drawable.msg_settings, getString(R.string.N_Config)));
             items.add(UItem.asShadow(null));
         }
@@ -942,6 +943,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             case 100: {
                 presentFragment(new NekoSettingsActivity());
+                break;
+            }
+            case 101: {
+                org.telegram.ui.NaviEngine.NaviUiHooks.openControlCenter(this);
                 break;
             }
         }
