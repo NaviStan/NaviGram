@@ -96,7 +96,7 @@ android {
     buildToolsVersion '36.0.0'
     ndkVersion = "27.2.12479018"
 
-    defaultConfig.applicationId = "com.navi.navigram"
+    defaultConfig.applicationId = "com.navigram.v6"
 
     sourceSets {
 

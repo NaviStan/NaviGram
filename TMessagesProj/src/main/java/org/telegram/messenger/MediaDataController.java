@@ -139,7 +139,7 @@ public class MediaDataController extends BaseController {
             SPOILER_PATTERN = Pattern.compile("\\|\\|(.+?)\\|\\|"),
             STRIKE_PATTERN = Pattern.compile("~~(.+?)~~");
 
-    public static String SHORTCUT_CATEGORY = "org.telegram.messenger.SHORTCUT_SHARE";
+    public static String SHORTCUT_CATEGORY = BuildConfig.APPLICATION_ID + ".SHORTCUT_SHARE";
 
     private static final SparseArray<MediaDataController> Instance = new SparseArray<>();
     private static final Object lockObject = new Object();

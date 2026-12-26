@@ -326,6 +326,38 @@ jobs:
           fi
           cp "$APK_FILE" dist/NaviGram-arm64.apk
           ls -lh dist/NaviGram-arm64.apk
+          AAPT2_BIN=$(find "${ANDROID_HOME}/build-tools" -name aapt2 | sort -V | tail -n 1)
+          BADGING=$("$AAPT2_BIN" dump badging dist/NaviGram-arm64.apk)
+          XMLTREE=$("$AAPT2_BIN" dump xmltree dist/NaviGram-arm64.apk --file AndroidManifest.xml)
+          PKG_LINE=$(echo "$BADGING" | grep -m1 "^package:")
+          LABEL_LINE=$(echo "$BADGING" | grep -m1 "^application-label:")
+          ABI_LINE=$(echo "$BADGING" | grep -m1 "^native-code:")
+          echo "$PKG_LINE"
+          echo "$LABEL_LINE"
+          echo "$ABI_LINE"
+          echo "$PKG_LINE" | grep -q "name='com.navigram.v6'"
+          echo "$LABEL_LINE" | grep -q "application-label:'NaviGram 6'"
+          echo "$ABI_LINE" | grep -q "'arm64-v8a'"
+          echo "$XMLTREE" | grep -q 'com.navigram.v6.provider'
+          echo "$XMLTREE" | grep -q 'com.navigram.v6.notification_image_provider'
+          echo "$XMLTREE" | grep -q 'com.navigram.v6.call_sound_provider'
+          echo "$XMLTREE" | grep -q 'com.navigram.v6.permission.MAPS_RECEIVE'
+          if echo "$XMLTREE" | grep -q 'com\.navi\.navigram\|com\.nullcoregram'; then
+            echo "Old package reference found in merged AndroidManifest.xml!" >&2
+            exit 1
+          fi
+          APK_SIZE=$(du -h dist/NaviGram-arm64.apk | cut -f1)
+          APK_SHA256=$(sha256sum dist/NaviGram-arm64.apk | cut -d' ' -f1)
+          echo "::notice title=Verified NaviGram-arm64.apk::${PKG_LINE} | ${LABEL_LINE} | ${ABI_LINE} | size=${APK_SIZE} | sha256=${APK_SHA256}"
+          {
+            echo "### NaviGram 6 Standalone APK Verification"
+            echo "- **Artifact path**: \`dist/NaviGram-arm64.apk\` (${APK_SIZE})"
+            echo "- **SHA-256**: \`${APK_SHA256}\`"
+            echo "- **Package**: \`${PKG_LINE}\`"
+            echo "- **Label**: \`${LABEL_LINE}\`"
+            echo "- **Native ABI**: \`${ABI_LINE}\`"
+            echo "- **Providers**: \`com.navigram.v6.provider\`, \`com.navigram.v6.notification_image_provider\`, \`com.navigram.v6.call_sound_provider\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload NaviGram-arm64.apk
         uses: actions/upload-artifact@v4
         with:

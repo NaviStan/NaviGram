@@ -40,7 +40,7 @@ object EnvUtil {
             }
 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                add(Environment.getExternalStoragePublicDirectory("NCgram"))
+                add(Environment.getExternalStoragePublicDirectory("NaviGram6"))
             }
 
         }.map { it.path }.toTypedArray()

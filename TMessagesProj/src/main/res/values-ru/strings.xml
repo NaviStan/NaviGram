@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">NaviGram</string>
-    <string name="AppNameBeta">NaviGram Beta</string>
+    <string name="AppName">NaviGram 6</string>
+    <string name="AppNameBeta">NaviGram 6 Beta</string>
     <string name="LanguageName">Русский</string>
     <string name="English">Английский</string>
     <string name="LanguageNameInEnglish">Russian</string>
