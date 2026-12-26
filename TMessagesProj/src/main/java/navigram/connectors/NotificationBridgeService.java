@@ -9,7 +9,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 
 import navigram.security.SecureConfigStore;
 import navigram.storage.NaviDatabase;
@@ -41,7 +40,7 @@ public final class NotificationBridgeService extends NotificationListenerService
             String text,
             long postTimeMs,
             Set<String> recentHashes,
-            Predicate<String> dbHashExists
+            NotificationFilter.HashLookup dbHashExists
     ) {
         return NotificationFilter.evaluateNotification(
                 serviceEnabled, ownPackage, allowlist, pkg, flags, title, text, postTimeMs, recentHashes, dbHashExists);

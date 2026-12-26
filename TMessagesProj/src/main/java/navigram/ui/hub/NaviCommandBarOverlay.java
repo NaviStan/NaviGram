@@ -166,11 +166,16 @@ public final class NaviCommandBarOverlay {
     private static int extractBottomInset(WindowInsets insets) {
         if (insets == null) return 0;
         if (Build.VERSION.SDK_INT >= 30) {
-            return insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()
-            ).bottom;
+            return extractBottomInsetApi30(insets);
         }
         //noinspection deprecation
         return insets.getSystemWindowInsetBottom();
+    }
+
+    @android.annotation.TargetApi(30)
+    private static int extractBottomInsetApi30(WindowInsets insets) {
+        return insets.getInsets(
+                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()
+        ).bottom;
     }
 }

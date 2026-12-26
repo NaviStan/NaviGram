@@ -402,7 +402,13 @@ public final class NaviAgentClient {
 
     private void registerScreenCall(String screenTag, NaviCall call) {
         if (screenTag == null || screenTag.isEmpty()) return;
-        callsByScreen.computeIfAbsent(screenTag, k -> ConcurrentHashMap.newKeySet()).add(call);
+        Set<NaviCall> set = callsByScreen.get(screenTag);
+        if (set == null) {
+            Set<NaviCall> created = Collections.newSetFromMap(new ConcurrentHashMap<NaviCall, Boolean>());
+            Set<NaviCall> prev = callsByScreen.putIfAbsent(screenTag, created);
+            set = prev != null ? prev : created;
+        }
+        set.add(call);
     }
 
     private void unregisterScreenCall(String screenTag, NaviCall call) {

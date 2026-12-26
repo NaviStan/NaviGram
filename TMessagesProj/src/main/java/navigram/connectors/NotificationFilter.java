@@ -3,18 +3,21 @@ package navigram.connectors;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.Predicate;
 
 import navigram.security.LinkSanitizer;
 
 /**
  * Pure JVM-testable filter for {@link NotificationBridgeService}.
- * Zero Android framework superclass dependencies so standard JUnit 4 runs it directly.
+ * Zero Android framework or API 24+ functional dependencies so Lint (minSdk 21) and JUnit 4 run cleanly.
  */
 public final class NotificationFilter {
 
     public static final int FLAG_ONGOING_EVENT = 0x00000002;
     public static final int FLAG_GROUP_SUMMARY = 0x00000200;
+
+    public interface HashLookup {
+        boolean exists(String contentHash);
+    }
 
     public enum RejectReason {
         NONE,
@@ -52,7 +55,7 @@ public final class NotificationFilter {
             String text,
             long postTimeMs,
             Set<String> recentHashes,
-            Predicate<String> dbHashExists
+            HashLookup dbHashExists
     ) {
         if (!serviceEnabled) {
             return new FilterDecision(false, RejectReason.DISABLED, null);
@@ -92,7 +95,7 @@ public final class NotificationFilter {
         String source = mapPackageToSource(cleanPkg);
         String contentHash = EventEnvelope.computeContentHash(source, cleanPkg, safeTitle, cleanPkg, safeText, cleanUrl);
         if ((recentHashes != null && recentHashes.contains(contentHash))
-                || (dbHashExists != null && dbHashExists.test(contentHash))) {
+                || (dbHashExists != null && dbHashExists.exists(contentHash))) {
             return new FilterDecision(false, RejectReason.DUPLICATE_HASH, null);
         }
 

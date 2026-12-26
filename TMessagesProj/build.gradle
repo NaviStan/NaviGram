@@ -153,7 +153,8 @@ android {
                 reset()
                 universalApk false
                 if (!naviAbis.isBlank()) {
-                    include(*naviAbis.split(",").collect { it.trim() }.findAll { !it.isEmpty() })
+                    String[] abiArray = naviAbis.split(",").collect { it.trim() }.findAll { !it.isEmpty() } as String[]
+                    include(*abiArray)
                 } else {
                     include 'arm64-v8a'
                 }

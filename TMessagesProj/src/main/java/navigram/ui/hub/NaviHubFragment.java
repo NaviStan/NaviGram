@@ -9,7 +9,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -106,21 +105,14 @@ public final class NaviHubFragment extends BaseFragment {
         rootScroll.addView(container);
 
         rootScroll.setOnApplyWindowInsetsListener((v, insets) -> {
-            int top = 0;
-            int bottom = 0;
+            int bottom;
             if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets ins = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()
-                );
-                top = ins.top;
-                bottom = ins.bottom;
+                bottom = extractBottomInsetApi30(insets);
             } else {
-                //noinspection deprecation
-                top = insets.getSystemWindowInsetTop();
                 //noinspection deprecation
                 bottom = insets.getSystemWindowInsetBottom();
             }
-            v.setPadding(0, top > 0 ? 0 : 0, 0, bottom);
+            v.setPadding(0, 0, 0, bottom);
             return insets;
         });
 
@@ -511,7 +503,7 @@ public final class NaviHubFragment extends BaseFragment {
         addRow(ctx, connCard, ctx.getString(R.string.NaviNotificationBridgeSystem),
                 NotificationBridgeService.class.getSimpleName(), text, sub, v -> {
                     try {
-                        Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+                        Intent intent = new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
                         if (getParentActivity() != null) {
                             getParentActivity().startActivity(intent);
                         }
@@ -520,7 +512,7 @@ public final class NaviHubFragment extends BaseFragment {
                 });
         addRow(ctx, connCard, ctx.getString(R.string.NaviNotificationAllowlist),
                 store.getNotificationAllowlist().size() + " packages", text, sub, v -> {
-                    String currentCsv = String.join(", ", store.getNotificationAllowlist());
+                    String currentCsv = android.text.TextUtils.join(", ", store.getNotificationAllowlist());
                     promptText(ctx, ctx.getString(R.string.NaviNotificationAllowlist), currentCsv, val -> {
                         Set<String> next = new LinkedHashSet<>();
                         for (String part : val.split(",")) {
@@ -732,6 +724,19 @@ public final class NaviHubFragment extends BaseFragment {
                 .show();
     }
 
+    private interface TextCallback {
+        void onAccept(String value);
+    }
+
+    private interface IntCallback {
+        void onSelect(int index);
+    }
+
+    private interface BoolCallback {
+        void onToggle(boolean value);
+    }
+
+    @android.annotation.SuppressLint("ApplySharedPref")
     private void executePanicWipe(Context ctx, boolean keepTelegramSession) {
         // Strict ordered shutdown: 1) cancel HTTP & background sync -> 2) close & delete DB -> 3) wipe prefs/caches/Keystore
         Context appCtx = ctx.getApplicationContext();
@@ -765,13 +770,13 @@ public final class NaviHubFragment extends BaseFragment {
         }
     }
 
-    private void promptText(Context ctx, String title, String initial, java.util.function.Consumer<String> onSave) {
+    private void promptText(Context ctx, String title, String initial, TextCallback onSave) {
         EditText et = new EditText(ctx);
         et.setText(initial);
         new AlertDialog.Builder(ctx)
                 .setTitle(title)
                 .setView(et)
-                .setPositiveButton(R.string.NaviSave, (d, w) -> onSave.accept(et.getText().toString().trim()))
+                .setPositiveButton(R.string.NaviSave, (d, w) -> onSave.onAccept(et.getText().toString().trim()))
                 .setNegativeButton(R.string.NaviCancel, null)
                 .show();
     }
@@ -812,7 +817,7 @@ public final class NaviHubFragment extends BaseFragment {
     }
 
     private void addChoicePillRow(Context ctx, LinearLayout parent, String[] labels, int selectedIdx,
-                                  int accent, java.util.function.IntConsumer onSelect) {
+                                  int accent, IntCallback onSelect) {
         HorizontalScrollView hsv = new HorizontalScrollView(ctx);
         hsv.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(ctx);
@@ -826,7 +831,7 @@ public final class NaviHubFragment extends BaseFragment {
             pill.setTypeface(Typeface.DEFAULT_BOLD);
             pill.setPadding(dp(12), dp(7), dp(12), dp(7));
             pill.setBackground(roundRect(i == selectedIdx ? accent : Color.parseColor("#334155"), dp(12)));
-            pill.setOnClickListener(v -> onSelect.accept(idx));
+            pill.setOnClickListener(v -> onSelect.onSelect(idx));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = dp(8);
@@ -859,7 +864,7 @@ public final class NaviHubFragment extends BaseFragment {
     }
 
     private void addToggle(Context ctx, LinearLayout parent, String title, boolean checked,
-                           int textColor, int accent, java.util.function.Consumer<Boolean> onToggle) {
+                           int textColor, int accent, BoolCallback onToggle) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -877,7 +882,7 @@ public final class NaviHubFragment extends BaseFragment {
         badge.setPadding(dp(10), dp(4), dp(10), dp(4));
         badge.setBackground(roundRect(checked ? accent : Color.parseColor("#334155"), dp(10)));
         row.addView(badge);
-        row.setOnClickListener(v -> onToggle.accept(!checked));
+        row.setOnClickListener(v -> onToggle.onToggle(!checked));
         parent.addView(row);
     }
 
@@ -891,6 +896,13 @@ public final class NaviHubFragment extends BaseFragment {
         tv.setPadding(dp(10), dp(9), dp(10), dp(9));
         tv.setBackground(roundRect(color, dp(10)));
         return tv;
+    }
+
+    @android.annotation.TargetApi(30)
+    private static int extractBottomInsetApi30(WindowInsets insets) {
+        return insets.getInsets(
+                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()
+        ).bottom;
     }
 
     private static GradientDrawable roundRect(int color, int radiusPx) {

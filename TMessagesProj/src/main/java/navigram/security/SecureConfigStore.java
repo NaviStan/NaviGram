@@ -1,9 +1,11 @@
 package navigram.security;
 
+import android.annotation.SuppressLint;
+import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
 
 import java.nio.charset.StandardCharsets;
@@ -11,7 +13,6 @@ import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.SecureRandom;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -103,6 +104,7 @@ public final class SecureConfigStore {
         }
 
         @Override
+        @SuppressLint("ApplySharedPref")
         public void clear() {
             prefs.edit().clear().commit();
         }
@@ -122,23 +124,31 @@ public final class SecureConfigStore {
                         return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
                     }
                 }
-                KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE);
-                KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
-                        KEY_ALIAS,
-                        KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
-                )
-                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                        .setKeySize(256)
-                        .setRandomizedEncryptionRequired(true)
-                        .build();
-                kg.init(spec);
-                return kg.generateKey();
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    throw new GeneralSecurityException("Android Keystore AES-GCM requires API 23+");
+                }
+                return generateKeyApi23();
             } catch (GeneralSecurityException e) {
                 throw e;
             } catch (Exception e) {
                 throw new GeneralSecurityException("Keystore error: " + e.getMessage(), e);
             }
+        }
+
+        @TargetApi(Build.VERSION_CODES.M)
+        private static SecretKey generateKeyApi23() throws GeneralSecurityException {
+            KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE);
+            KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
+            )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .setRandomizedEncryptionRequired(true)
+                    .build();
+            kg.init(spec);
+            return kg.generateKey();
         }
 
         @Override
@@ -220,10 +230,7 @@ public final class SecureConfigStore {
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
             cipher.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_BITS, iv));
             byte[] ciphertext = cipher.doFinal(clean.getBytes(StandardCharsets.UTF_8));
-            String encoded = ENC_PREFIX
-                    + Base64.getEncoder().encodeToString(iv)
-                    + ":"
-                    + Base64.getEncoder().encodeToString(ciphertext);
+            String encoded = ENC_PREFIX + toHex(iv) + ":" + toHex(ciphertext);
             store.putString(key, encoded);
             stringCache.put(key, clean);
             return true;
@@ -243,7 +250,6 @@ public final class SecureConfigStore {
             return "";
         }
         if (!stored.startsWith(ENC_PREFIX)) {
-            // Never accept plaintext secrets stored under encrypted keys
             handleKeyFailure(key);
             return "";
         }
@@ -254,8 +260,8 @@ public final class SecureConfigStore {
             return "";
         }
         try {
-            byte[] iv = Base64.getDecoder().decode(rest.substring(0, sep));
-            byte[] ciphertext = Base64.getDecoder().decode(rest.substring(sep + 1));
+            byte[] iv = fromHex(rest.substring(0, sep));
+            byte[] ciphertext = fromHex(rest.substring(sep + 1));
             SecretKey secretKey = keyProvider.getOrCreateKey();
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
             cipher.init(Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_BITS, iv));
@@ -432,5 +438,31 @@ public final class SecureConfigStore {
 
     public static String safeStr(String s) {
         return s == null ? "" : s.trim();
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+            sb.append(Character.forDigit(b & 0xF, 16));
+        }
+        return sb.toString();
+    }
+
+    private static byte[] fromHex(String hex) {
+        if (hex == null || (hex.length() & 1) != 0) {
+            throw new IllegalArgumentException("Invalid hex string");
+        }
+        int len = hex.length() / 2;
+        byte[] out = new byte[len];
+        for (int i = 0; i < len; i++) {
+            int hi = Character.digit(hex.charAt(i * 2), 16);
+            int lo = Character.digit(hex.charAt(i * 2 + 1), 16);
+            if (hi < 0 || lo < 0) {
+                throw new IllegalArgumentException("Invalid hex character");
+            }
+            out[i] = (byte) ((hi << 4) | lo);
+        }
+        return out;
     }
 }
