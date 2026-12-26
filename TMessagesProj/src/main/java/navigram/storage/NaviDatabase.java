@@ -170,6 +170,7 @@ public final class NaviDatabase {
         @Override
         public void onConfigure(SQLiteDatabase db) {
             super.onConfigure(db);
+            // WAL is enabled through the framework API (not "PRAGMA journal_mode=WAL").
             try {
                 db.enableWriteAheadLogging();
             } catch (Exception ignored) {
@@ -185,16 +186,34 @@ public final class NaviDatabase {
 
         private void applyPragmas(SQLiteDatabase db) {
             String[] pragmas = {
-                    "PRAGMA journal_mode=WAL;",
                     "PRAGMA synchronous=NORMAL;",
                     "PRAGMA busy_timeout=5000;"
             };
             for (String p : pragmas) {
                 try {
-                    Cursor c = db.rawQuery(p, null);
-                    if (c != null) c.close();
+                    runQueryStatement(db, p, null);
                 } catch (Exception ignored) {
                 }
+            }
+        }
+
+        /** PRAGMA/SELECT return rows on Android and must go through rawQuery, not execSQL. */
+        private static boolean isQueryStatement(String sql) {
+            if (sql == null) return false;
+            String head = sql.trim().toUpperCase(Locale.ROOT);
+            return head.startsWith("PRAGMA") || head.startsWith("SELECT");
+        }
+
+        private static void runQueryStatement(SQLiteDatabase db, String sql, Object[] args) {
+            String[] strArgs = null;
+            if (args != null && args.length > 0) {
+                strArgs = new String[args.length];
+                for (int i = 0; i < args.length; i++) {
+                    strArgs[i] = args[i] == null ? null : String.valueOf(args[i]);
+                }
+            }
+            try (Cursor c = db.rawQuery(sql, strArgs)) {
+                if (c != null) c.moveToFirst();
             }
         }
 
@@ -211,7 +230,13 @@ public final class NaviDatabase {
         @Override
         public void execSql(String sql, Object[] args) {
             SQLiteDatabase db = getWritableDatabase();
-            if (args == null || args.length == 0) {
+            if (isQueryStatement(sql)) {
+                if (sql.trim().toUpperCase(Locale.ROOT).startsWith("PRAGMA JOURNAL_MODE")) {
+                    // WAL is already configured via enableWriteAheadLogging() in onConfigure().
+                    return;
+                }
+                runQueryStatement(db, sql, args);
+            } else if (args == null || args.length == 0) {
                 db.execSQL(sql);
             } else {
                 db.execSQL(sql, args);
