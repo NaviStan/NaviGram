@@ -1,0 +1,13 @@
+{
+  "db_path": "./data/navi_bridge.db",
+  "backup_dir": "./data/backups",
+  "navi_token": "CHANGE_ME_STRONG_RANDOM_TOKEN",
+  "primary_ollama_url": "",
+  "local_ollama_url": "http://127.0.0.1:11434",
+  "ollama_model": "llama3",
+  "gemini_api_key": "",
+  "gemini_model": "gemini-3.5-flash-lite",
+  "openrouter_api_key": "",
+  "openrouter_model": "openrouter/auto",
+  "health_cache_ttl": 60
+}

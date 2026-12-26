@@ -176,3 +176,15 @@
 -dontwarn javax.naming.directory.InitialDirContext
 -dontwarn org.xbill.DNS.spi.DnsjavaInetAddressResolverProvider
 -dontwarn android.app.privatecompute.PccSandboxManager
+
+# NaviGram v6.0 keep rules (SDUI models, connectors, sync job)
+-keep @navigram.bridge.Keep class * { *; }
+-keepclassmembers class * {
+    @navigram.bridge.Keep *;
+}
+-keep class navigram.bridge.** { *; }
+-keep class navigram.connectors.NotificationBridgeService { *; }
+-keep class navigram.connectors.NaviShareActivity { *; }
+-keep class navigram.bridge.NaviSyncJobService { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+

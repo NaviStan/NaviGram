@@ -7186,6 +7186,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void onResume() {
         super.onResume();
         org.telegram.ui.NaviEngine.NaviUiHooks.updateNicegramBottomBarVisibility(fragmentView);
+        navigram.NaviUiHooks.attachFloatingAgentBar(this, fragmentView, true);
+        navigram.NaviUiHooks.onAppForeground(getContext());
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }

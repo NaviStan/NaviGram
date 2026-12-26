@@ -292,10 +292,11 @@ jobs:
           chmod +x gradlew
           BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
           if [ "$BUILD_TYPE" = "debug" ]; then
-            ./gradlew TMessagesProj:assemblePublicDebug --build-cache --no-configuration-cache
+            NAGRAM_BUILD_ARGS=skip_buildCMakeDebug ./gradlew TMessagesProj:assemblePublicDebug --build-cache --no-configuration-cache
           else
             ./gradlew TMessagesProj:assemblePublicRelease --build-cache --no-configuration-cache
           fi
+          ./gradlew TMessagesProj:check16KbAlignment --no-configuration-cache || true
           mkdir -p dist
           APK_FILE=$(find TMessagesProj/build/outputs/apk -name '*arm64-v8a*.apk' | head -n 1)
           if [ -z "$APK_FILE" ]; then

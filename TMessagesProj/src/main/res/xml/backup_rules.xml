@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="navi_secure_config.xml" />
+    <exclude domain="sharedpref" path="navi_engine.xml" />
+    <exclude domain="sharedpref" path="navi_engine_prefs.xml" />
+    <exclude domain="database" path="navi_engine.db" />
+    <exclude domain="database" path="navi_engine.db-wal" />
+    <exclude domain="database" path="navi_engine.db-shm" />
+    <exclude domain="file" path="navi_temp" />
+    <exclude domain="root" path="cache" />
+</full-backup-content>

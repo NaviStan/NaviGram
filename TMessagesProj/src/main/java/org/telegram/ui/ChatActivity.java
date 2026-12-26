@@ -444,6 +444,10 @@ public class ChatActivity extends BaseFragment implements
     private final static int navi_export_llm = 2911;
     private final static int navi_analyze_ai = 2912;
     private final static int navi_chat_scanner = 2913;
+    private final static int navi_opt_ask_agent = 2921;
+    private final static int navi_opt_draft_reply = 2922;
+    private final static int navi_opt_remember = 2923;
+    private final static int navi_opt_watchlist_check = 2924;
 
     // shared with actionbar
     public final static int nkbtn_translate = 2008;
@@ -3605,6 +3609,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
+        navigram.NaviUiHooks.onChatDestroyed();
         super.onFragmentDestroy();
         if (messageMetricsView != null) {
             messageMetricsView.finish();
@@ -10881,6 +10886,12 @@ public class ChatActivity extends BaseFragment implements
         }
         if (NekoConfig.showMessageDetails.Bool()) {
             actionModeOtherItem.addSubItem(nkbtn_detail,R.drawable.msg_info,LocaleController.getString("MessageDetails", R.string.MessageDetails));
+        }
+        if (BuildConfig.NAVI_HUB_ENABLED) {
+            actionModeOtherItem.addSubItem(navi_opt_ask_agent, R.drawable.msg_fave, LocaleController.getString(R.string.NaviCtxAskAgent));
+            actionModeOtherItem.addSubItem(navi_opt_draft_reply, R.drawable.msg_edit, LocaleController.getString(R.string.NaviCtxDraftReply));
+            actionModeOtherItem.addSubItem(navi_opt_remember, R.drawable.msg_saved, LocaleController.getString(R.string.NaviCtxRemember));
+            actionModeOtherItem.addSubItem(navi_opt_watchlist_check, R.drawable.msg_search, LocaleController.getString(R.string.NaviCtxWatchlist));
         }
 
         actionMode.setItemVisibility(nkactionbarbtn_reply, ChatObject.canSendMessages(currentChat) && (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() == 1) && !NaConfig.INSTANCE.getDisableActionBarButtonReply().Bool() ? View.VISIBLE : View.GONE);
@@ -30817,6 +30828,11 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (chatActivityEnterView != null) {
+            navigram.NaviUiHooks.registerDraftTarget(chatActivityEnterView.getEditField());
+        }
+        navigram.NaviUiHooks.attachFloatingAgentBar(this, fragmentView, false);
+        navigram.NaviUiHooks.updateFloatingAgentBarVisibility(fragmentView);
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (openImport && getSendMessagesHelper().getImportingHistory(dialog_id) != null) {
@@ -45839,7 +45855,21 @@ public class ChatActivity extends BaseFragment implements
         createUndoView();
         // from ActionBar & Header ( without text_* )
         // should hide shit action bar after done
-        if (id == nkbtn_forward_noquote) {
+        if (id == navi_opt_ask_agent || id == navi_opt_draft_reply || id == navi_opt_remember || id == navi_opt_watchlist_check) {
+            java.util.ArrayList<MessageObject> batch = getSelectedMessages();
+            if (!batch.isEmpty()) {
+                if (id == navi_opt_ask_agent) {
+                    navigram.NaviUiHooks.askAgentForMessages(ChatActivity.this, batch);
+                } else if (id == navi_opt_draft_reply) {
+                    android.widget.EditText ef = chatActivityEnterView != null ? chatActivityEnterView.getEditField() : null;
+                    navigram.NaviUiHooks.draftReplyForMessages(ChatActivity.this, ef, batch);
+                } else if (id == navi_opt_remember) {
+                    navigram.NaviUiHooks.rememberMessages(getContext(), batch);
+                } else {
+                    navigram.NaviUiHooks.toggleWatchlistForMessage(getContext(), batch.get(0));
+                }
+            }
+        } else if (id == nkbtn_forward_noquote) {
             noForwardQuote = id == nkbtn_forward_noquote;
             if (messagePreviewParams != null) {
                 messagePreviewParams.setHideForwardSendersName(noForwardQuote);
@@ -46071,6 +46101,32 @@ public class ChatActivity extends BaseFragment implements
         // from "items"
         createUndoView();
         switch (id) {
+            case navi_opt_ask_agent: {
+                if (selectedObject != null) {
+                    java.util.List<MessageObject> list = java.util.Collections.singletonList(selectedObject);
+                    navigram.NaviUiHooks.askAgentForMessages(ChatActivity.this, list);
+                }
+                break;
+            }
+            case navi_opt_draft_reply: {
+                if (selectedObject != null) {
+                    android.widget.EditText ef = chatActivityEnterView != null ? chatActivityEnterView.getEditField() : null;
+                    navigram.NaviUiHooks.draftReplyForMessages(ChatActivity.this, ef, java.util.Collections.singletonList(selectedObject));
+                }
+                break;
+            }
+            case navi_opt_remember: {
+                if (selectedObject != null) {
+                    navigram.NaviUiHooks.rememberMessages(getContext(), java.util.Collections.singletonList(selectedObject));
+                }
+                break;
+            }
+            case navi_opt_watchlist_check: {
+                if (selectedObject != null) {
+                    navigram.NaviUiHooks.toggleWatchlistForMessage(getContext(), selectedObject);
+                }
+                break;
+            }
             case nkbtn_repeat: {
                 repeatMessage(false,false);
                 break;
@@ -48808,6 +48864,20 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.Hide));
                     options.add(nkbtn_hide);
                     icons.add(R.drawable.msg_disable);
+                }
+                if (selectedObject != null && BuildConfig.NAVI_HUB_ENABLED) {
+                    items.add(LocaleController.getString(R.string.NaviCtxAskAgent));
+                    options.add(navi_opt_ask_agent);
+                    icons.add(R.drawable.msg_fave);
+                    items.add(LocaleController.getString(R.string.NaviCtxDraftReply));
+                    options.add(navi_opt_draft_reply);
+                    icons.add(R.drawable.msg_edit);
+                    items.add(LocaleController.getString(R.string.NaviCtxRemember));
+                    options.add(navi_opt_remember);
+                    icons.add(R.drawable.msg_saved);
+                    items.add(LocaleController.getString(R.string.NaviCtxWatchlist));
+                    options.add(navi_opt_watchlist_check);
+                    icons.add(R.drawable.msg_search);
                 }
                 boolean canViewStats = false;
                 if (message.messageOwner.views > 0 || message.messageOwner.forwards > 0) {

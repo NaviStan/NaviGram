@@ -172,14 +172,7 @@ public final class NaviUiHooks {
     }
 
     public static String stripExifIfNeeded(Context context, String filePath, Uri uri) {
-        try {
-            if (!NaviConfig.isStripExif()) {
-                return filePath;
-            }
-            return NaviMetadataStripper.stripMetadata(context, filePath, uri);
-        } catch (Throwable t) {
-            return filePath;
-        }
+        return navigram.NaviUiHooks.stripExifIfNeeded(context, filePath, uri);
     }
 
     public static void attachNicegramBottomBar(BaseFragment host, View rootFragmentView) {
@@ -228,7 +221,7 @@ public final class NaviUiHooks {
                 } catch (Throwable ignored) {
                 }
             }));
-            bar.addView(makePillItem(ctx, "NAVI AI", v -> openControlCenter(host)));
+            bar.addView(makePillItem(ctx, "NAVI AI", v -> navigram.NaviUiHooks.openHub(host)));
             bar.addView(makePillItem(ctx, "Настройки", v -> {
                 try {
                     host.presentFragment(new SettingsActivity());
@@ -259,39 +252,11 @@ public final class NaviUiHooks {
     }
 
     public static void onMessageDeleted(long chatId, int msgId, TLRPC.Message message) {
-        try {
-            if (message == null) return;
-            long senderId = 0;
-            if (message.from_id != null) {
-                if (message.from_id.user_id != 0) senderId = message.from_id.user_id;
-                else if (message.from_id.chat_id != 0) senderId = -message.from_id.chat_id;
-                else if (message.from_id.channel_id != 0) senderId = -message.from_id.channel_id;
-            }
-            String text = message.message != null ? message.message : "";
-            String mediaPath = message.attachPath != null ? message.attachPath : "";
-            if (!text.isEmpty() || !mediaPath.isEmpty()) {
-                NaviDatabase.getInstance().insertDeletedLog(chatId, msgId, senderId, text, mediaPath);
-            }
-        } catch (Throwable ignored) {
-        }
+        navigram.NaviUiHooks.onMessageDeleted(chatId, msgId, message);
     }
 
     public static void onUserSnapshot(TLRPC.User oldUser, TLRPC.User newUser) {
-        try {
-            if (oldUser == null || newUser == null || oldUser.id != newUser.id) return;
-            if (!NaviConfig.isWatchlistEnabled()) return;
-            String oldU = UserObject.getPublicUsername(oldUser);
-            String newU = UserObject.getPublicUsername(newUser);
-            if (oldU != null && newU != null && !oldU.equals(newU)) {
-                NaviDatabase.getInstance().insertProfileHistory(newUser.id, "username", oldU, newU);
-            }
-            String oldName = ((oldUser.first_name != null ? oldUser.first_name : "") + " " + (oldUser.last_name != null ? oldUser.last_name : "")).trim();
-            String newName = ((newUser.first_name != null ? newUser.first_name : "") + " " + (newUser.last_name != null ? newUser.last_name : "")).trim();
-            if (!oldName.isEmpty() && !newName.isEmpty() && !oldName.equals(newName)) {
-                NaviDatabase.getInstance().insertProfileHistory(newUser.id, "name", oldName, newName);
-            }
-        } catch (Throwable ignored) {
-        }
+        navigram.NaviUiHooks.onUserSnapshot(oldUser, newUser);
     }
 
     private static TextView makePillItem(Context ctx, String label, View.OnClickListener click) {

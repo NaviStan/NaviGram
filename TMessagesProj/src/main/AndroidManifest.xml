@@ -151,6 +151,9 @@
         tools:replace="android:supportsRtl"
         android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:targetApi="s"
     >
         <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
@@ -871,6 +874,41 @@
         <profileable
             android:shell="true"
             tools:targetApi="q" />
+
+        <activity
+            android:name="navigram.connectors.NaviShareActivity"
+            android:exported="true"
+            android:label="@string/NaviShareActivityLabel"
+            android:theme="@style/Theme.TMessages.Transparent"
+            android:excludeFromRecents="true"
+            android:finishOnTaskLaunch="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name="navigram.connectors.NotificationBridgeService"
+            android:exported="true"
+            android:enabled="true"
+            android:label="@string/NaviNotificationBridgeLabel"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name="navigram.bridge.NaviSyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
     </application>
 

@@ -22424,6 +22424,7 @@ public class MessagesController extends BaseController implements NotificationCe
         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
         final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
+        navigram.NaviUiHooks.onMessagesUpdated(dialogId, messages, scheduled);
 
         boolean isEncryptedChat = DialogObject.isEncryptedDialog(dialogId);
         MessageObject lastMessage = null;

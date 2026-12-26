@@ -79,11 +79,15 @@ public final class NaviSettingsActivity extends BaseFragment {
         banner.addView(bTitle);
 
         TextView bSub = new TextView(ctx);
-        bSub.setText("Прямая работа с Google Gemini API, OpenRouter и автономным онлайн-OSINT без ПК и серверов.");
+        bSub.setText("Unified Hub v6.0 • Lean Core • Server Bridge • Ghost Pro • EXIF • Watchlist");
         bSub.setTextColor(Color.parseColor("#E2E8F0"));
         bSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        bSub.setPadding(0, dp(4), 0, 0);
+        bSub.setPadding(0, dp(4), 0, dp(8));
         banner.addView(bSub);
+
+        TextView openHubBtn = createActionButton(ctx, ctx.getString(R.string.NaviOpenHub), Color.parseColor("#0F172A"));
+        openHubBtn.setOnClickListener(v -> navigram.NaviUiHooks.openHub(this));
+        banner.addView(openHubBtn);
         container.addView(banner, marginBottom(dp(14)));
 
         // 1. AI HUB
@@ -346,9 +350,9 @@ public final class NaviSettingsActivity extends BaseFragment {
     private String buildDiagnosticsReport() {
         NaviDatabase db = NaviDatabase.getInstance();
         return "=== NaviGram Diagnostics ===\n"
-                + "Engine: NaviEngine v4.0 (Cloud-First)\n"
+                + "Engine: NaviGram v6.0 (Unified Hub + Lean Core)\n"
                 + "App Version: " + BuildVars.BUILD_VERSION_STRING + "\n"
-                + "Android SDK: " + Build.VERSION.SDK_INT + " (" + Build.MODEL + ")\n"
+                + "Android SDK: " + Build.VERSION.SDK_INT + "\n"
                 + "AI Provider: " + NaviConfig.getAiProvider() + "\n"
                 + "AI Model: " + NaviConfig.getAiModel() + "\n"
                 + "Gemini Key Configured: " + (!NaviConfig.getGeminiApiKey().isEmpty()) + "\n"

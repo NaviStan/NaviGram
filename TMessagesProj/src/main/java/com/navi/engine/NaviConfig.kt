@@ -10,11 +10,11 @@ object NaviConfig {
     const val PROVIDER_OLLAMA = "Ollama"
 
     const val DEFAULT_OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
-    const val DEFAULT_OLLAMA_URL = "http://192.168.1.10:11434/api/generate"
+    const val DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
     const val FALLBACK_OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
     const val DEFAULT_OLLAMA_MODEL = "llama3"
     const val DEFAULT_OSINT_URL = "http://127.0.0.1:8788"
-    const val FALLBACK_OSINT_URL = "http://192.168.1.20:8788"
+    const val FALLBACK_OSINT_URL = "http://127.0.0.1:8788"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

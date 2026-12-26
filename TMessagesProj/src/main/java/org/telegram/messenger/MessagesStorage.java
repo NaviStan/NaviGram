@@ -5583,6 +5583,7 @@ public class MessagesStorage extends BaseController {
                 state.dispose();
                 state = null;
                 database.commitTransaction();
+                navigram.NaviUiHooks.onVoiceTranscribed(dialogId, messageId, text, isFinal);
                 if (nativeByteBuffer != null) {
                     nativeByteBuffer.reuse();
                 }
@@ -15407,6 +15408,7 @@ public class MessagesStorage extends BaseController {
                             state.bindInteger(4, currentTime);
                             state.step();
                             state.dispose();
+                            navigram.NaviUiHooks.onMessageEditedFromStorage(dialogId, newMessage, data);
                             data.reuse();
                         }
                     }

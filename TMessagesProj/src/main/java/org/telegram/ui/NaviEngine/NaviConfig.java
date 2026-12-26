@@ -20,7 +20,7 @@ public final class NaviConfig {
     public static final String MODEL_OPENROUTER_AUTO = "openrouter/auto";
 
     public static final String DEFAULT_TONE = "кратко и по делу";
-    public static final String BRIDGE_PRESET_LAN = "http://192.168.1.10:8090";
+    public static final String BRIDGE_PRESET_LAN = "";
     public static final String BRIDGE_PRESET_LOCAL = "http://127.0.0.1:8090";
 
     public static final String THEME_NICEGRAM_BLUE = "nicegram_blue";

@@ -291,6 +291,7 @@ public class ApplicationLoader extends Application {
         }
         // init fcm
         initPushServices();
+        navigram.NaviUiHooks.onAppForeground(applicationContext);
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("app initied");
         }

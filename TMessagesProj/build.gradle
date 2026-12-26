@@ -86,6 +86,10 @@ if (!gradle.startParameter.taskNames.isEmpty()) {
 
 def nativeTarget = System.getenv("NATIVE_TARGET")
 if (nativeTarget == null) nativeTarget = ""
+def naviUniversalProp = project.findProperty("naviUniversalApk") ?: System.getenv("NAVI_UNIVERSAL_APK") ?: "false"
+def naviUniversalApk = naviUniversalProp.toString().equalsIgnoreCase("true")
+def naviAbisProp = project.findProperty("naviAbis") ?: nativeTarget
+def naviAbis = naviAbisProp == null ? "" : naviAbisProp.toString().trim()
 
 android {
     compileSdkVersion 36
@@ -103,6 +107,9 @@ android {
         debug {
             java {
                 srcDirs "src/main/java"
+            }
+            jniLibs {
+                srcDir "src/main/libs"
             }
         }
 
@@ -138,17 +145,17 @@ android {
     splits {
 
         abi {
-            if (targetTask.contains("fdroid")) {
+            if (targetTask.contains("fdroid") || naviUniversalApk) {
                 enable false
                 universalApk true
             } else {
                 enable true
                 reset()
                 universalApk false
-                if (!nativeTarget.isBlank()) {
-                    include nativeTarget
+                if (!naviAbis.isBlank()) {
+                    include(*naviAbis.split(",").collect { it.trim() }.findAll { !it.isEmpty() })
                 } else {
-                    include 'armeabi-v7a', 'arm64-v8a'
+                    include 'arm64-v8a'
                 }
             }
         }
@@ -179,11 +186,12 @@ android {
         buildConfigField "int", "OFFICIAL_VERSION_CODE", officialCode + ""
         buildConfigField "int", "APP_ID", appId
         buildConfigField "String", "APP_HASH", "\"" + appHash + "\""
+        buildConfigField "boolean", "NAVI_HUB_ENABLED", "true"
 
         externalNativeBuild {
             cmake {
                 version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-21' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-21', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 targets 'tmessages.49'
             }
         }
@@ -226,6 +234,7 @@ android {
             jniDebuggable true
             multiDexEnabled true
             zipAlignEnabled true
+            buildConfigField "boolean", "NAVI_MOCK_ENABLED", "true"
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
 
@@ -236,6 +245,7 @@ android {
             shrinkResources true
             multiDexEnabled true
             zipAlignEnabled true
+            buildConfigField "boolean", "NAVI_MOCK_ENABLED", "false"
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             matchingFallbacks = ["release", "debug"]
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
@@ -296,7 +306,8 @@ android {
             task.enabled = false
         } else if (task.name.endsWith("GoogleServices") && task.name.contains("NoGcm")) {
             task.enabled = false
-        } else if (task.name.contains("buildCMakeDebug") && nagram_build_args != null && nagram_build_args.contains("skip_buildCMakeDebug")) {
+        } else if (nagram_build_args != null && nagram_build_args.contains("skip_buildCMakeDebug") &&
+                (task.name.contains("CMakeDebug") || (task.name.startsWith("externalNativeBuild") && task.name.contains("Debug")))) {
             task.enabled = false
         }
     }
@@ -439,6 +450,85 @@ afterEvaluate {
     if (tasks.findByName("assembleRelease") == null) {
         tasks.register("assembleRelease") {
             dependsOn("assemblePublicRelease")
+        }
+    }
+    tasks.register("check16KbAlignment") {
+        group = "verification"
+        description = "Non-blocking ELF PT_LOAD 16 KB page alignment check for .so libs and built APKs"
+        doLast {
+            def checkElf = { String label, byte[] bytes ->
+                if (bytes == null || bytes.length < 64) return
+                if (bytes[0] != (byte) 0x7f || bytes[1] != (byte) 'E' || bytes[2] != (byte) 'L' || bytes[3] != (byte) 'F') return
+                boolean is64 = bytes[4] == 2
+                boolean isLe = bytes[5] == 1
+                def readU16 = { int off ->
+                    int b0 = bytes[off] & 0xFF
+                    int b1 = bytes[off + 1] & 0xFF
+                    isLe ? (b0 | (b1 << 8)) : ((b0 << 8) | b1)
+                }
+                def readU32 = { int off ->
+                    long b0 = bytes[off] & 0xFFL
+                    long b1 = bytes[off + 1] & 0xFFL
+                    long b2 = bytes[off + 2] & 0xFFL
+                    long b3 = bytes[off + 3] & 0xFFL
+                    isLe ? (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)) : ((b0 << 24) | (b1 << 16) | (b2 << 8) | b3)
+                }
+                def readU64 = { int off ->
+                    long hi = isLe ? readU32(off + 4) : readU32(off)
+                    long lo = isLe ? readU32(off) : readU32(off + 4)
+                    (hi << 32) | (lo & 0xFFFFFFFFL)
+                }
+                long phoff = is64 ? readU64(32) : readU32(28)
+                int phentsize = readU16(is64 ? 54 : 42)
+                int phnum = readU16(is64 ? 56 : 44)
+                long minLoadAlign = Long.MAX_VALUE
+                int loadCount = 0
+                for (int i = 0; i < phnum; i++) {
+                    long base = phoff + (long) i * phentsize
+                    if (base + phentsize > bytes.length) break
+                    long pType = readU32((int) base)
+                    if (pType == 1L) {
+                        loadCount++
+                        long pAlign = is64 ? readU64((int) base + 48) : readU32((int) base + 28)
+                        if (pAlign < minLoadAlign) minLoadAlign = pAlign
+                    }
+                }
+                if (loadCount == 0) {
+                    logger.lifecycle("[16KB-ALIGNMENT] ${label}: no PT_LOAD segments (SKIP)")
+                } else if (minLoadAlign >= 0x4000L) {
+                    logger.lifecycle("[16KB-ALIGNMENT] ${label}: p_align=0x${Long.toHexString(minLoadAlign)} (PASS)")
+                } else {
+                    logger.warn("[16KB-ALIGNMENT] ${label}: p_align=0x${Long.toHexString(minLoadAlign)} < 0x4000 (WARN - non-blocking)")
+                }
+            }
+            int checked = 0
+            def libsDir = file("src/main/libs")
+            if (libsDir.exists()) {
+                fileTree(dir: libsDir, include: "**/*.so").files.sort().each { File f ->
+                    checked++
+                    checkElf(libsDir.toPath().relativize(f.toPath()).toString(), f.bytes)
+                }
+            }
+            def apkDir = file("build/outputs/apk")
+            if (apkDir.exists()) {
+                fileTree(dir: apkDir, include: "**/*.apk").files.sort().each { File apk ->
+                    new java.util.zip.ZipFile(apk).withCloseable { zf ->
+                        def en = zf.entries()
+                        while (en.hasMoreElements()) {
+                            def entry = en.nextElement()
+                            if (entry.name.startsWith("lib/") && entry.name.endsWith(".so")) {
+                                checked++
+                                zf.getInputStream(entry).withCloseable { inp ->
+                                    checkElf("${apk.name}!${entry.name}", inp.bytes)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (checked == 0) {
+                logger.lifecycle("[16KB-ALIGNMENT] No .so libraries or APKs found to inspect (non-blocking).")
+            }
         }
     }
 }
