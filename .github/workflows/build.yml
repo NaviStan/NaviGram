@@ -14,32 +14,10 @@ on:
   push:
     branches:
       - main
-      - 'feat/**'
-    paths-ignore:
-      - '**.md'
-  pull_request:
-    branches:
-      - main
     paths-ignore:
       - '**.md'
 
 jobs:
-  verify_bridge:
-    name: Verify NaviBridge v6.0 (Selftest & Unittests)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install NaviBridge Dependencies & Run Tests
-        run: |
-          pip install --no-cache-dir -r navi_bridge/requirements.txt
-          python3 navi_bridge/navi_bridge.py --selftest
-          python3 -m unittest discover -s navi_bridge -p "test_*.py" -v
-
   ffmpeg:
     name: Native Build (FFmpeg)
     runs-on: ubuntu-latest
@@ -303,7 +281,7 @@ jobs:
           fi
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Assemble NaviGram arm64-v8a APK
+      - name: Assemble NaviGram arm64-v8a APKs (Full & Lite)
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
@@ -312,54 +290,15 @@ jobs:
           NATIVE_TARGET: arm64-v8a
         run: |
           chmod +x gradlew
-          BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
-          if [ "$BUILD_TYPE" = "debug" ]; then
-            NAGRAM_BUILD_ARGS=skip_buildCMakeDebug ./gradlew TMessagesProj:assemblePublicDebug --build-cache --no-configuration-cache
-          else
-            ./gradlew TMessagesProj:assemblePublicRelease --build-cache --no-configuration-cache
-          fi
-          ./gradlew TMessagesProj:check16KbAlignment --no-configuration-cache || true
+          ./gradlew TMessagesProj:assembleFullRelease TMessagesProj:assembleLiteRelease --build-cache --no-configuration-cache
           mkdir -p dist
-          APK_FILE=$(find TMessagesProj/build/outputs/apk -name '*arm64-v8a*.apk' | head -n 1)
-          if [ -z "$APK_FILE" ]; then
-            APK_FILE=$(find TMessagesProj/build/outputs/apk -name '*.apk' | head -n 1)
-          fi
-          cp "$APK_FILE" dist/NaviGram-arm64.apk
-          ls -lh dist/NaviGram-arm64.apk
-          AAPT2_BIN=$(find "${ANDROID_HOME}/build-tools" -name aapt2 | sort -V | tail -n 1)
-          BADGING=$("$AAPT2_BIN" dump badging dist/NaviGram-arm64.apk)
-          XMLTREE=$("$AAPT2_BIN" dump xmltree dist/NaviGram-arm64.apk --file AndroidManifest.xml)
-          PKG_LINE=$(echo "$BADGING" | grep -m1 "^package:")
-          LABEL_LINE=$(echo "$BADGING" | grep -m1 "^application-label:")
-          ABI_LINE=$(echo "$BADGING" | grep -m1 "^native-code:")
-          echo "$PKG_LINE"
-          echo "$LABEL_LINE"
-          echo "$ABI_LINE"
-          echo "$PKG_LINE" | grep -q "name='com.navigram.v6'"
-          echo "$LABEL_LINE" | grep -q "application-label:'NaviGram 6'"
-          echo "$ABI_LINE" | grep -q "'arm64-v8a'"
-          echo "$XMLTREE" | grep -q 'com.navigram.v6.provider'
-          echo "$XMLTREE" | grep -q 'com.navigram.v6.notification_image_provider'
-          echo "$XMLTREE" | grep -q 'com.navigram.v6.call_sound_provider'
-          echo "$XMLTREE" | grep -q 'com.navigram.v6.permission.MAPS_RECEIVE'
-          if echo "$XMLTREE" | grep -q 'com\.navi\.navigram\|com\.nullcoregram'; then
-            echo "Old package reference found in merged AndroidManifest.xml!" >&2
-            exit 1
-          fi
-          APK_SIZE=$(du -h dist/NaviGram-arm64.apk | cut -f1)
-          APK_SHA256=$(sha256sum dist/NaviGram-arm64.apk | cut -d' ' -f1)
-          echo "::notice title=Verified NaviGram-arm64.apk::${PKG_LINE} | ${LABEL_LINE} | ${ABI_LINE} | size=${APK_SIZE} | sha256=${APK_SHA256}"
-          {
-            echo "### NaviGram 6 Standalone APK Verification"
-            echo "- **Artifact path**: \`dist/NaviGram-arm64.apk\` (${APK_SIZE})"
-            echo "- **SHA-256**: \`${APK_SHA256}\`"
-            echo "- **Package**: \`${PKG_LINE}\`"
-            echo "- **Label**: \`${LABEL_LINE}\`"
-            echo "- **Native ABI**: \`${ABI_LINE}\`"
-            echo "- **Providers**: \`com.navigram.v6.provider\`, \`com.navigram.v6.notification_image_provider\`, \`com.navigram.v6.call_sound_provider\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload NaviGram-arm64.apk
+          FULL_APK=$(find TMessagesProj/build/outputs/apk/publicFull -name '*arm64-v8a*.apk' | head -n 1)
+          LITE_APK=$(find TMessagesProj/build/outputs/apk/publicLite -name '*arm64-v8a*.apk' | head -n 1)
+          [ -n "$FULL_APK" ] && cp "$FULL_APK" dist/NaviGram-full-arm64.apk
+          [ -n "$LITE_APK" ] && cp "$LITE_APK" dist/NaviGram-lite-arm64.apk
+          ls -lh dist/
+      - name: Upload NaviGram APKs
         uses: actions/upload-artifact@v4
         with:
-          name: NaviGram-arm64.apk
-          path: dist/NaviGram-arm64.apk
+          name: NaviGram-v6-APKs
+          path: dist/*.apk

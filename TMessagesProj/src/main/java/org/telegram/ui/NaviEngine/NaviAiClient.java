@@ -223,6 +223,7 @@ public final class NaviAiClient {
 
         JSONObject body = new JSONObject();
         body.put("model", model);
+        body.put("max_tokens", 2048);
         body.put("messages", messages);
 
         JSONObject headers = new JSONObject();
@@ -348,6 +349,9 @@ public final class NaviAiClient {
                 break;
             case 401:
                 human = "Неверный или просроченный API-ключ (HTTP 401)";
+                break;
+            case 402:
+                human = "Недостаточно кредитов, уменьшите max_tokens";
                 break;
             case 403:
                 human = "Доступ запрещён или регион/ключ ограничен (HTTP 403)";

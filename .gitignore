@@ -30,3 +30,11 @@ TMessagesProj_AppHuawei/afat/
 *.keystore
 TMessagesProj/jni/ffmpeg/build_android
 tdesktop/
+
+# NaviGram v6 security rules
+bridge_defaults.enc
+*.jks
+*.keystore
+local.properties
+google-services.json
+.env
